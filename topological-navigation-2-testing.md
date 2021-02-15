@@ -6,7 +6,7 @@ As members of the topological navigation 2 development team implement new featur
 
 Upstream: [https://github.com/LCAS/topological_navigation/tree/toponav2-devel](https://github.com/LCAS/topological_navigation/tree/toponav2-devel)
 
-Latest Changes: [https://github.com/adambinch/topological_navigation/tree/edge_reconf](https://github.com/adambinch/topological_navigation/tree/edge_reconf)
+Next  changes to be merged after testing: [https://github.com/LCAS/topological_navigation/pull/54](https://github.com/LCAS/topological_navigation/pull/54)
 
 ## Map Manager 2
 
@@ -27,19 +27,20 @@ rosrun topological_navigation map_manager2.py /path/to/new/map/tmap.yaml
 The map manager 2 converts new format maps (broadcast on the topic `/topological_map_2`) to the old format (broadcast on the topic `/topological_map`). This allows nodes/actions that rely on the old map format to function whilst using/testing features from the new map.
 
 
-## TMULE
+## TMULE and Launch Files
 
-A tmule script `/RASberry/rasberry_bringup/tmule/toponav2-devel.yaml` has been made which launches the components needed to run the navigation only, including the `move_base`, `row_traversal` and `row_change` actions, and topological navigation 2. 
+A tmule script `/RASberry/rasberry_bringup/tmule/toponav2-devel.yaml` has been made which launches the components needed to run the navigation only, including the `move_base`, `row_traversal` and `row_change` actions. It runs topological navigation 2 using the following 2 launch files: 
 
-This tmule script uses launch files to run topological navigation 2, specifically  `/RASberry/rasberry_navigation/launch/topological_map_manager2_central.launch` and `/RASberry/rasberry_navigation/launch/topological_navigation2_robot.launch`.
+`/RASberry/rasberry_navigation/launch/topological_map_manager2_central.launch`:  loads new format maps using the map manager 2
 
-Example launch command:
-```
-tmule -c $(rospack find rasberry_bringup)/tmule/toponav2-devel.yaml -W 3 launch
-```
+ `/RASberry/rasberry_navigation/launch/topological_navigation2_robot.launch`:  launches everything needed to run topological navigation, with an arg `use_tmap2` which tells topological localisation and navigation to use the new map type. 
+
+These files will be developed as topological navigation 2 is developed.
 
 
 ## Edge Reconfigure
+
+Each edge in the new format map has a config field (see below), which contains a list of parameters to be reconfigured when the edge is traversed.
 
 ```yaml
 config:
@@ -48,4 +49,19 @@ config:
   value: 1.2
 ```
 
+This can be tested by running the tmule scenario `/RASberry/rasberry_bringup/tmule/scenarios/toponav2-devel.sh`. Have your `.rasberryrc` like this:
 
+```
+export ROBOT_NAME="thorvald_024"
+export SCENARIO_NAME="toponav2-devel"
+```
+
+Then
+ 
+```
+tmule -c $(rospack find rasberry_bringup)/tmule/toponav2-devel.yaml launch
+```
+
+which will bring up the Riseholme simulation and topological map (converted to the new format). 
+
+Two edges `t1-r1-c1_t1-r1-c2` and `t1-r2-c1_t1-r2-c0` in the map tell the robot to reconfigure its row traversal speed to maximum. Get the robot to traverse these edges to test Edge Reconfigure.
