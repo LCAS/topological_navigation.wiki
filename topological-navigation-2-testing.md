@@ -66,4 +66,4 @@ which will bring up the Riseholme simulation and topological map (converted to t
 
 Two edges `t1-r1-c1_t1-r1-c2` and `t1-r2-c1_t1-r2-c0` in the map tell the robot to reconfigure its row traversal speed to maximum. Get the robot to traverse these edges to test Edge Reconfigure.
 
-You can try testing you own Edge Reconfigure settings. The map manager 2 provides two services `/topological_map_manager2/add_param_to_edge_config` and `/topological_map_manager2/rm_param_from_edge_config` for adding and removing parameters from edge's config, respectively.
+You can try testing you own Edge Reconfigure settings. The map manager 2 provides two services `/topological_map_manager2/add_param_to_edge_config` and `/topological_map_manager2/rm_param_from_edge_config` for adding and removing parameters from an edge's config, respectively.
