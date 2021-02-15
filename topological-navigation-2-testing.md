@@ -49,7 +49,7 @@ config:
   value: 1.2
 ```
 
-This can be tested by running the tmule scenario `/RASberry/rasberry_bringup/tmule/scenarios/toponav2-devel.sh`. Have your `.rasberryrc` like this:
+This can be tested by running the tmule scenario `/RASberry/rasberry_bringup/tmule/scenarios/toponav2-devel.sh`. Have your `.rasberryrc` set like this:
 
 ```
 export ROBOT_NAME="thorvald_024"
