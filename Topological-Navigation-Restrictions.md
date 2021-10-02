@@ -34,7 +34,8 @@ nodes:
 
 The boolean conditions are in the format `NAME_ARGUMENT`, where `NAME` specifies the name of condition and `ARGUMENT` the argument to pass for the specific instance. Because of how sympy works, **non string/integer arguments are not allowed** (e.g. 'obstacleFree_0.5'). 
 
-### How to use them
 
-### How to create new restrictions
+
+
+### Create new conditions
 
