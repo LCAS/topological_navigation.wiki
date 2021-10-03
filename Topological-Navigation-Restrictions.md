@@ -45,7 +45,7 @@ The services `/topological_map_manager2/update_edge_restrictions` and `/topologi
 |--------------|----------------------------|----------|-----------------------------------------------------------------------------|
 | robot        | {tall, short}              | planning | Specifies the type of robot                                                 |
 | task         | {uv, transportation, data} | planning | Specifies the task that the robot is performing                             |
-| obstacleFree | <img src="https://render.githubusercontent.com/render/math?math=n \in N"> | runtime  | Specifies the range, in meters, of free space around node/edge to successfully navigate |
+| obstacleFree | <img src="https://render.githubusercontent.com/render/math?math=m \in N"> | runtime  | Specifies the range, in meters, of free space around node/edge to successfully navigate |
 
 
 
