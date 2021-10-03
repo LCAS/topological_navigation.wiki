@@ -35,7 +35,7 @@ nodes:
 ...
 ```
 
-The boolean conditions are in the format `NAME_ARGUMENT`, where `NAME` specifies the name of the condition and `ARGUMENT` the argument to pass for the specific instance. Because of how sympy works, **non string/integer arguments are not allowed** (e.g. 'obstacleFree_0.5' not allowed). 
+The boolean conditions are in the format `NAME_ARGUMENT`, where `NAME` specifies the name of the condition and `ARGUMENT` the argument to pass for the specific instance. Because of how sympy works, **only string and positive integers arguments are allowed** (e.g. 'obstacleFree_0.5' not allowed). 
 
 The services `/topological_map_manager2/update_edge_restrictions` and `/topological_map_manager2/update_node_restrictions` can be used to update the restrictions at run-time.
 
