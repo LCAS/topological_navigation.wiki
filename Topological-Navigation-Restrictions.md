@@ -53,5 +53,6 @@ The services `/topological_map_manager2/update_edge_restrictions` and `/topologi
 ### Implement new conditions
 In order to create a new restriction, you simply need to extend the abstract class [AbstractRestriction](https://github.com/LCAS/topological_navigation/blob/1c3d61eb6b2f06639b04362476922473934047d4/topological_navigation/src/topological_navigation/restrictions_impl.py#L21-L46).
 
-It's important you set the `name` porperty, which is the one that will be used to refer to the condition in the boolean expression. Also you need to provide an implementation to all the *abstract methods*. 
+It's important you set the `name` property, which is the one that will be used to refer to the condition in the boolean expression. Also, you need to provide an implementation to all the *abstract methods*. 
 
+Look at the conditions that are already implemented to see how you can access the robot state and other context information... the whole system can be improved so open a pull-req if you find a way to make this more easy to extend to any new condition!
