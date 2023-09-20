@@ -56,3 +56,6 @@ In order to create a new restriction, you simply need to extend the abstract cla
 It's important you set the `name` property, which is the one that will be used to refer to the condition in the boolean expression. Also, you need to provide an implementation to all the *abstract methods*. 
 
 Look at the conditions that are already implemented to see how you can access the robot state and other context information... the whole system can be improved so open a pull-req if you find a way to make this more easy to extend to any new condition!
+
+### Note:
+If getting an error such like 'Or' object has no attribute simplify, ensure sympy version is >= 1.5.1
