@@ -1,76 +1,85 @@
-1. First step in strands is launching a mongodb:
-	* If this is the first time:
-		- create a directory were to store mongodb
-	* To launch mongodb:
-		- `roslaunch mongodb_store mongodb_store.launch db_path:=/path/to/your/directory`
-2. Second launch simulation:
-	* Launch full simulation:
-		- `roslaunch strands_morse <environment>_morse.launch`
-	* if you want fast simulation you can use the following option:
-		- `roslaunch strands_morse <environment>_morse.launch env:=<environment>_fast`
-3. Launch Navigation:
-	* Some environments have navigation launch files already, for example:
-		- `roslaunch strands_morse <environment>_nav2d.launch`
-	* if not, you will need to follow these steps:
-		- `rosrun gmapping slam_gmapping`
-		- you move the robot around the env to create the map
-		- in a separate terminal you save the map in a path:
-			- `rosrun map_server map_saver -f <name_of_map>`
-		- Launch *strands_movebase*:
-			- `roslaunch strands_movebase movebase.launch map:=<path_to_map>/<name_of_map>.yaml`
-4. Launch topological_navigation:
-	* If you **don't** have a topological map, First you need to create a topological map!:
-		- launch empty topological navigation:
-			- `roslaunch topological_navigation topological_navigation_empty_map.launch map:=<name_of_topological_map>`
-			- in rviz add interactive markers for the following topic: `/topological_map_add_rm_node/update`
-			- click green box where you want to add nodes, (you need to drive the robot to the position)
-			- to view map add MarkerArray in Rviz with this topic: `topological_map_visualisation`
-			- to send the robot around to the nodes added, add interactive marker: `/go_to_node/update`
-			- to delete undesired edges add interactive markers for the following topic: `/topological_map_edges/update`
-			- click red arrows to delete edges
-	* if you already have a topological map:
-		- launch:
-			- `roslaunch topological_navigation topological_navigation.launch map:=<name_of_topological_map>`
-			- all the marker arrays and interactive markers from the step before work!
-5. To Edit topological map:
-	* Text file Method:
-		- export topological map to text file: `rosrun topological_utils map_to_yaml.py <name_of_topological_map> <name_of_file>.yaml`
-		- play with file
-		- reload in datacenter: `rosrun topological_utils load_yaml_map.py --force <name_of_file>.yaml`
-	* Using rosservices:
-		```Tcsh
-		/topological_map_manager/add_content_to_node
-		/topological_map_manager/add_edges_between_nodes
-		/topological_map_manager/add_tag_to_node
-		/topological_map_manager/add_topological_node
-		/topological_map_manager/get_edges_between_nodes
-		/topological_map_manager/get_loggers
-		/topological_map_manager/get_node_tags
-		/topological_map_manager/get_tagged_nodes
-		/topological_map_manager/get_tags
-		/topological_map_manager/modify_node_tags
-		/topological_map_manager/remove_edge
-		/topological_map_manager/remove_topological_node
-		/topological_map_manager/rm_tag_from_node
-		/topological_map_manager/set_logger_level
-		/topological_map_manager/switch_topological_map
-		/topological_map_manager/update_edge
-		/topological_map_manager/update_node_name
-		/topological_map_manager/update_node_pose
-		/topological_map_manager/update_node_tolerance
-		/topological_map_publisher/get_topological_map
-		```			
-	* use robomongo or any other mongodb interface, map will be in the message_store DB in the topological map collection, each node is an entry and nodes in the same map have the same name in the pointset field.
-	* Use this tool: `https://github.com/strands-project/strands_navigation/tree/indigo-devel/topological_rviz_tools`
-6. Use this in code:
-	* topological navigation is an action server, there is a simple client that you can run like this:
-		- `rosrun topological_navigation nav_client.py <name_of_target_node>`
-		- you can also see the script for inspiration
-		- action definition is [here](https://github.com/strands-project/strands_navigation/blob/indigo-devel/topological_navigation/action/GotoNode.action)
-		- more detailed readmes: 
-			- [Topological Navigation](https://github.com/strands-project/strands_navigation/tree/indigo-devel/topological_navigation)
-			- [Topological Map Definition](https://github.com/strands-project/strands_navigation/wiki/Topological-Map-Definition)
+# Getting started tutorial in simulation (ROS 1)
+A tutorial on getting started with topo-nav in ROS 1 using the Riseholme vineyard_demo and thorvald simulator.
+
+## Set up a simulation:
+We have a dockerized simulation available, or please use your own:
+https://github.com/LCAS/bacchus_lcas/wiki/Phenorob-2021-Setting-Up
+
+    roslaunch ./vineyard_demo.launch launch_move_base:=true
+
+## Topological navigation (in simulation):
+
+### Setup simulation with topo-nav:
+*   ```git clone https://github.com/LCAS/topological_navigation``` into src
+*   checkout bacchus branch for melodic (or noetic, use git branch -a)
+*    ```catkin_make```
+*   ```sudo apt-get install ros-melodic-mongodb-store ros-melodic-rospy-message-converter```
+    
+### Topological map file creation:
+
+1) A metric map is required as a pre-requisite:
+
+    Resource: https://github.com/LCAS/bacchus_lcas/wiki/Phenorob-2021-Activities
+
+    Use gmapping or slam to create a metric map:
+    
+        roslaunch bacchus_slam hector_slam.launch
+        roslaunch  bacchus_slam throvald_teleop.launch
+        rosrun map_server map_saver -f my_map
+
+    Note: to navigate using teleop, you must be clicked on the terminal. Use keys to drive, i is forward,l/j make it spin.
+    
+    Note2: map_saver doesn’t take too long - something may be wrong in the running of the slam script if it does. This outputs a yaml and a pgm where the line was run. Place these in bacchus_lcas/bacchus_slam/maps.
+
+2) Create the ```.tmap2``` file:
+
+    We now need to collect x,y,z positions for nodes and create .tmap2 file:
+
+    Update ```~/row_ws/src/bacchus_lcas/bacchus_slam/launch/amcl_localization.launch``` to use ```nav_map_yaml=my_map.yaml```
+    
+        roslaunch bacchus_slam amcl_localization.launch
+        rostopic echo /clicked_point
+    
+    Use the Publish Point tool in Rviz to click where you want nodes, these will be output to the terminal. 
+ 
+    Copy the template from: https://github.com/LCAS/environment_common/blob/main/environment_common/convertors/templating/tmap.py 
+
+    Modify this file to use the node values you have just received from /clicked_point. The first line should be meta:
+    Note: {location} and {gentime} can be any strings and this file is EXTREMELY case and space sensitive!
 
 
+### Launch and visualise the topological map
 
-* For the environment this was tested `<environment>=uol_bl`
+Modify ```vineyard_demo.launch``` to use ```my_map.yaml```.
+
+1) View topological map in Rviz
+
+Then:
+
+    roslaunch ./vineyard_demo.launch launch_move_base:=true
+    rosrun topological_navigation map_manager2.py demo.tmap2 # publishes the file to a rostopic
+    rosrun topological_navigation topological_transform_publisher.py
+    rosrun topological_navigation visualize_map2.py
+
+In Rviz:
+* Add markerarray: topological_map_visualisation
+* Add markerarray: topological_route_visualisation
+* NB: if you messed up the positions, they may be off the map.
+* Add interactivemarkers for go_to_node/update (add direction arrows to the nodes)
+
+You can add edges:
+
+    rosservice call /topological_map_manager2/add_edges_between_nodes “
+    origin: node0
+    destination: node1
+    action: move_base
+    edge_id: stringid”
+
+If edges should be bi-directional, another edge will need to be added with origin: node1, destination: node0.
+
+And save the updates: ```rosservice call /topological_map_manager2/write_topological_map "filename: '`pwd`/updated.tmap2'"```
+
+2) Use the topological map for navigation:
+
+    rosrun topological_navigation localisation.py
+    rosrun topological_navigation navigation.py
