@@ -50,7 +50,7 @@ https://github.com/LCAS/bacchus_lcas/wiki/Phenorob-2021-Setting-Up
 
 ### Launch and visualise the topological map
 
-Modify ```vineyard_demo.launch``` to use ```my_map.yaml```.
+Modify ```vineyard_demo.launch``` to use ```my_map.yaml``` and set X_INIT, Y_INIT and Z_INIT to 0.
 
 1) View topological map in Rviz
 
