@@ -1,69 +1,60 @@
-﻿# Topological Navigation 2 Testing
+# Topological Navigation 2 Testing
 
-UNDER CONSTRUCTION
+How to run the tests of the ROS 2 implementation. CI ([`.github/workflows/ci.yaml`](https://github.com/LCAS/topological_navigation/blob/main/.github/workflows/ci.yaml)) runs the same steps on every push to `main` and on pull requests.
 
-As members of the topological navigation 2 development team implement new features, please add instructions for testing them to this wiki - edit it as you see fit.
+> The earlier content of this page (ROS 1 `toponav2-devel` branch, `rosrun`, RASberry tmule scenarios, `/topological_map` conversion) is obsolete and is in the git history of this wiki.
 
-Upstream: [https://github.com/LCAS/topological_navigation/tree/toponav2-devel](https://github.com/LCAS/topological_navigation/tree/toponav2-devel)
+## Unit tests without ROS 2
 
-Next  changes to be merged after testing: [https://github.com/LCAS/topological_navigation/pull/54](https://github.com/LCAS/topological_navigation/pull/54)
+Most tests need only pure Python packages (Python 3.10 or 3.12 in CI):
 
-## Map Manager 2
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install pytest pyyaml jsonschema networkx scipy numpy Pillow pyproj
 
-To convert an old format map `tmap.tmap` to a new format map `tmap.yaml` first load the old map using the map manager:
-```
-rosrun topological_navigation map_manager.py -f /path/to/old/map/tmap.tmap
-```
-The `-f` arg tells the map manager to load the tmap directly from its file, rather than mongodb. The conversion will happen automatically. Call the following service to write the new format map to a file: 
-```
-rosservice call /topological_map_manager2/write_topological_map "filename: ''"
-```
-If you dont provide a filename the map manager 2 will save the new format map to the same location as the old format map, and with the same name (except with a  `yaml` extension rather than a `tmap` extension).
+# core package
+cd topological_navigation
+python -m pytest test/ \
+    --ignore=test/test_navigationcore.py \
+    --ignore=test/test_localisation2.py \
+    --ignore=test/test_navigation2.py -v
 
-To load a new format map `tmap.yaml` use the map manager 2:
-```
-rosrun topological_navigation map_manager2.py /path/to/new/map/tmap.yaml
-```
-The map manager 2 converts new format maps (broadcast on the topic `/topological_map_2`) to the old format (broadcast on the topic `/topological_map`). This allows nodes/actions that rely on the old map format to function whilst using/testing features from the new map.
-
-
-## TMULE and Launch Files
-
-A tmule script `/RASberry/rasberry_bringup/tmule/toponav2-devel.yaml` has been made which launches the components needed to run the navigation only, including the `move_base`, `row_traversal` and `row_change` actions. It runs topological navigation 2 using the following 2 launch files: 
-
-`/RASberry/rasberry_navigation/launch/topological_map_manager2_central.launch`:  loads new format maps using the map manager 2
-
- `/RASberry/rasberry_navigation/launch/topological_navigation2_robot.launch`:  launches everything needed to run topological navigation, with an arg `use_tmap2` which tells topological localisation and navigation to use the new map type. 
-
-These files will be developed as topological navigation 2 is developed.
-
-
-## Edge Reconfigure
-
-Each edge in the new format map has a config field (see below), which contains a list of parameters to be reconfigured when the edge is traversed.
-
-```yaml
-config:
-- name: forward_speed
-  namespace: row_traversal
-  value: 1.2
+# web app backend
+cd ../topological_navigation_visual
+python -m pytest test/test_web_state.py test/test_web_server.py -v
 ```
 
-This can be tested by running the tmule scenario `/RASberry/rasberry_bringup/tmule/scenarios/toponav2-devel.sh`. Have your `.rasberryrc` set like this:
+The ignored tests need ROS 2: `test_navigationcore.py` uses `launch_pytest`, and `test_localisation2.py` and `test_navigation2.py` import `rclpy` and the message packages. A root `conftest.py` puts the package on the Python path. The simulator tests (`topological_nav_simulator/test`) need `geometry_msgs` and run in the ROS job.
 
+## Full ROS 2 build and tests
+
+On Humble or Jazzy (CI uses `ros:humble-ros-base` and `ros:jazzy-ros-base` containers):
+
+```bash
+cd ~/ws
+colcon build --symlink-install
+colcon test --event-handlers console_direct+
+colcon test-result --verbose
+
+# one package, or only the linters
+colcon test --packages-select topological_navigation --event-handlers console_direct+
+colcon test --packages-select topological_navigation \
+    --pytest-args -k "test_flake8 or test_pep257"
 ```
-export ROBOT_NAME="thorvald_024"
-export SCENARIO_NAME="toponav2-devel"
-```
 
-Then
- 
-```
-tmule -c $(rospack find rasberry_bringup)/tmule/toponav2-devel.yaml launch
-```
+## Test map fixtures
 
-which will bring up the Riseholme simulation and topological map (converted to the new format). 
+Map fixtures are in `topological_navigation/test/fixtures/` (see the [fixtures README](https://github.com/LCAS/topological_navigation/blob/main/topological_navigation/test/fixtures/README.md)). They are also validated by the `validate-schema` workflow against `config/tmap-schema.yaml`.
 
-Two edges `t1-r1-c1_t1-r1-c2` and `t1-r2-c1_t1-r2-c0` in the map tell the robot to reconfigure its row traversal speed to maximum. Get the robot to traverse these edges to test Edge Reconfigure.
+## Manual testing in simulation
 
-You can try testing you own Edge Reconfigure settings. The map manager 2 provides two services `/topological_map_manager2/add_param_to_edge_config` and `/topological_map_manager2/rm_param_from_edge_config` for adding and removing parameters from an edge's config, respectively.
+Launch the stack as in the [simulation tutorial](Quick-Topological-Navigation-in-simulation-tutorial) and exercise a feature:
+
+| Feature | How to test |
+|---------|-------------|
+| Route planning | Send `GotoNode` goals; watch `/topological_navigation/Route` and `/current_edge` |
+| Runtime parameters | `ros2 param set /topological_navigation route_algorithm dijkstra`, then send a goal; an invalid value is rejected |
+| Edge parameter changes (`set_ros_params`) | Add `set_ros_params` to an action or edge ([doc/SET_ROS_PARAMS.md](https://github.com/LCAS/topological_navigation/blob/main/topological_navigation/doc/SET_ROS_PARAMS.md)) and check the `[PARAM]` log lines of the navigation server, or `ros2 param get <node> <param>` during the segment |
+| Statistics | Start `navigation2.py` with `-p stats_db_path:=/tmp/nav_stats.db`, drive some goals, then `topo_stats.py /tmp/nav_stats.db traversals ...` ([doc/TOPO_STATS.md](https://github.com/LCAS/topological_navigation/blob/main/topological_navigation/doc/TOPO_STATS.md)) |
+| Map recording | See step 4 of the simulation tutorial |
+| Map checks | `map_analyser.py check <map>` (exit code reflects validity) |

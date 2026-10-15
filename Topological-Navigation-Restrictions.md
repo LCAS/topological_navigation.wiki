@@ -1,4 +1,6 @@
 # Topological Restrictions
+> **Legacy (ROS 1) page.** Restrictions (`restrictions_planning`, `restrictions_runtime`, `restrictions_impl.py`) are not implemented in the ROS 2 version. The ROS 2 stack does not read these fields, `convert_tmap.py` drops them when converting a legacy map, and only the `EvaluateEdge`/`EvaluateNode` service definitions remain in `topological_navigation_msgs`. The description below applies to the ROS 1 releases (3.x and earlier). See [Topological YAML Format](Topological-YAML-Format) for the current map format.
+
 Topological restrictions are a mechanism to set **hard constraints** to the robots navigation. The constraints can be set on top of the underlying navigation structure, i.e. the nodes and edges, to define under which conditions a path can be navigated by a certain robot. Under the same topological map, different robots performing different tasks are ultimately allowed to navigate in different subsets of the entire topology.
 
 There are two types of restrictions that can be specified: 

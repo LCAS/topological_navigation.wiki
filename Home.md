@@ -1,218 +1,78 @@
-# Welcome to the topological_navigation wiki!
+# Topological Navigation for ROS 2
 
-# Topological Navigation for ROS2
+A ROS 2 framework for **graph-based topological navigation** of autonomous mobile robots. The environment is represented as a graph of **nodes** (waypoints with an influence zone) connected by **edges** (traversable paths). Each edge names an **action** (for example a Nav2 `NavigateToPose` goal or a row traversal), which is executed through pluggable, map-defined action templates.
 
-## Overview
+Originally developed for the [STRANDS](https://strands-project.eu/) project, the framework is now used in agricultural robotics (vineyards, orchards, crop rows).
 
-The Topological Navigation stack is a comprehensive ROS2 framework for robot navigation based on topological maps. It provides a graph-based approach to navigation where the environment is represented as a network of nodes connected by edges, each with specific properties and navigation behaviors.
+> Version 4.0.0 and later are ROS 2 only and are tested on **Humble** and **Jazzy**. The ROS 1 version (3.x and earlier) is no longer maintained and the ROS 1 era wiki pages are marked as legacy.
 
-This framework is particularly useful for:
-- Large-scale indoor/outdoor navigation
-- Navigation with specific constraints or behaviors at different locations
-- Complex environments where traditional metric navigation alone is insufficient
-- Scenarios requiring different navigation behaviors in different areas
+This wiki complements the READMEs and the `doc/` folder in the [repository](https://github.com/LCAS/topological_navigation). The READMEs are the reference for launch arguments, node parameters, topics, services and actions.
 
-## Repository Structure
+## Wiki pages
 
-The repository consists of four main ROS2 packages:
+| Page | Content |
+|------|---------|
+| [Quick Topological Navigation in simulation tutorial](Quick-Topological-Navigation-in-simulation-tutorial) | Run the full stack with a simulated robot, send goals, create a map |
+| [Topological Navigation 2](Topological-Navigation-2) | Architecture: nodes, data flow, packages |
+| [Topological YAML Format](Topological-YAML-Format) | The `.tmap2.yaml` / `.tmap3.yaml` map format |
+| [Topological Map Definition](Topological-Map-Definition) | The `topological_navigation_msgs` map message types |
+| [Topological Navigation 2 Testing](topological-navigation-2-testing) | Running the unit, integration and CI tests |
+| [Topological Navigation Restrictions](Topological-Navigation-Restrictions) | Legacy (ROS 1) restrictions, not implemented in ROS 2 |
+| [Useful Mongodb Queries and Updates](Useful-Mongodb-Queries-and-Updates) | Legacy (ROS 1) MongoDB storage, not used in ROS 2 |
 
-1. `topological_navigation` - Core navigation functionality
-2. `topological_navigation_msgs` - Message and service definitions
-3. `topological_rviz_tools` - RViz-based visualization and editing tools
-4. `topological_utils` - Utility tools for map management
+## Repository structure
 
-## Package Details
+| Package | Type | Purpose |
+|---------|------|---------|
+| `topological_navigation` | `ament_python` | Core stack: map manager, localisation, navigation server, map recorder, CLI tools |
+| `topological_navigation_msgs` | `ament_cmake` | Messages, services and actions |
+| `topological_navigation_visual` | `ament_python` | RViz visualiser and interactive editor, browser web app |
+| `topological_nav_simulator` | `ament_python` | Fake Nav2 action servers with a virtual robot, for testing without hardware |
 
-### 1. topological_navigation
-
-The core package implementing topological navigation functionality.
-
-#### Key Components:
-
-- **Map Management**
-  - `manager.py`: Core map management functionality
-  - `load_maps_from_yaml.py`: YAML map loading utilities
-  - `topological_map.py`: Map representation and handling
-
-- **Navigation**
-  - `navigation.py`: Main navigation node
-  - `route_search.py`: Path planning in topological space
-  - `edge_controller.py`: Edge traversal management
-  - `node_controller.py`: Node behavior management
-
-- **Behaviors and Policies**
-  - `policies.py`: Navigation policy implementation
-  - `restrictions_impl.py`: Navigation restrictions handling
-  - `edge_action_manager.py`: Edge action execution
-
-#### Features:
-- Topological map management
-- Route planning and execution
-- Navigation action servers
-- Navigation statistics and monitoring
-- Dynamic reconfiguration support
-- Multi-robot support through restrictions
-
-### 2. topological_navigation_msgs
-
-Defines the message and service interfaces for topological navigation.
-
-#### Key Message Types:
-- `TopologicalMap`: Map representation
-- `TopologicalNode`: Node definition
-- `Edge`: Edge definition with properties
-- `NavigateToAction`: Navigation action interface
-
-#### Services:
-- Map management services
-- Node/edge manipulation services
-- Route planning services
-
-### 3. topological_rviz_tools
-
-Provides RViz plugins for visualizing and editing topological maps.
-
-#### Features:
-- Interactive map visualization
-- Node addition/removal tools
-- Edge creation/modification tools
-- Property editing interface
-- Real-time navigation visualization
-
-#### Components:
-- Node creation tool
-- Edge creation tool
-- Property panel
-- Visualization markers
-
-### 4. topological_utils
-
-Utility package for map management and conversion.
-
-#### Key Utilities:
-- Map format conversion (YAML/JSON)
-- Map manipulation tools
-- Waypoint management
-- Map analysis tools
-- Visualization utilities
-
-#### Scripts:
-- `add_node.py`: Add nodes to existing maps
-- `map_export.py`: Export maps to various formats
-- `plot_topo_map.py`: Visualization tools
-- Various map conversion and management tools
-
-## Usage Examples
-
-### 1. Creating a Topological Map
+## Quick start
 
 ```bash
-# Launch RViz with topological tools
-ros2 launch topological_rviz_tools rviz.launch.py
+# Build
+mkdir -p ~/ws/src && cd ~/ws/src
+git clone https://github.com/LCAS/topological_navigation.git
+cd ~/ws && rosdep install --from-paths src --ignore-src -r -y
+colcon build --symlink-install && source install/setup.bash
 
-# Convert waypoints to a topological map
-ros2 run topological_utils waypoints_to_yaml_tmap input_waypoints.yaml output_map.yaml
+# Full stack with a simulated robot (map manager, localisation, navigation,
+# fake Nav2, visualiser, RViz and web app on http://localhost:8083/)
+ros2 launch topological_navigation topological_navigation.launch.py
 
-# Load a map from YAML
-ros2 run topological_utils load_yaml_map map_file.yaml
+# Send the robot to a node
+ros2 action send_goal /topological_navigation \
+    topological_navigation_msgs/action/GotoNode "{target: 'node_name'}"
 ```
 
-### 2. Running Navigation
+## Executables
 
-```bash
-# Launch the navigation stack
-ros2 launch topological_navigation navigation.launch.py map:=map_file.yaml
+| Package | Executable | Description |
+|---------|-----------|-------------|
+| `topological_navigation` | `map_manager2.py` | Loads a map, validates it, publishes it on `/topological_map_2` |
+| | `localisation2.py` | Publishes `/current_node`, `/closest_node`, `/closest_edges` |
+| | `navigation2.py` | `GotoNode` and `ExecutePolicyMode` action servers |
+| | `map_recorder.py` | Records a map while driving (`/record` action) |
+| | `manual_topomapping.py` | Joystick driven waypoint recording |
+| | `validate_map.py` | Validate a map against `tmap-schema.yaml` |
+| | `convert_tmap.py` | Convert a legacy map to the tmap3 format |
+| | `map_analyser.py` | Analyse, check, render (SVG), minify and merge maps (no ROS needed) |
+| | `topo_stats.py` | Inspect the navigation statistics database (no ROS needed) |
+| | `topomap_to_map_image.py` | Generate a Nav2 map image from a topological map |
+| `topological_navigation_visual` | `topological_map_visualiser.py` | RViz markers and drag-and-drop editor |
+| | `topological_visual.py` | Route and occupied node visualisation |
+| | `topological_web_app.py` | Browser UI on port 8083 |
+| | `policy_marker.py` | Policy arrow markers |
+| `topological_nav_simulator` | `fake_nav2_server` | Fake `navigate_to_pose`, `navigate_through_poses`, `follow_waypoints` |
 
-# Send a navigation goal
-ros2 action send_goal /topological_navigation/navigate_to topological_navigation_msgs/action/NavigateTo "goal_node: 'WayPoint1'"
-```
+## Further documentation (in the repository)
 
-### 3. Map Management
-
-```bash
-# Add a new node
-ros2 run topological_utils add_node "map_name" "node_name" [x] [y]
-
-# Export map to YAML
-ros2 run topological_utils map_to_yaml map_name output.yaml
-
-# Add an edge between nodes
-ros2 run topological_utils add_edge "map_name" "node1" "node2"
-```
-
-## Configuration
-
-### Node Properties
-```yaml
-properties:
-  xy_goal_tolerance: 0.3
-  yaw_goal_tolerance: 0.1
-```
-
-### Edge Properties
-```yaml
-edge:
-  action: "NavigateToPose"
-  action_type: "geometry_msgs/PoseStamped"
-  restrictions_planning: "True"
-  restrictions_runtime: "obstacleFree_1"
-```
-
-## Best Practices
-
-1. **Map Organization**
-   - Use meaningful node names
-   - Group related nodes with common prefixes
-   - Document special nodes/edges
-
-2. **Navigation Setup**
-   - Configure appropriate tolerances
-   - Set up meaningful restrictions
-   - Test edge traversability
-
-3. **Performance Optimization**
-   - Keep map size manageable
-   - Use appropriate goal tolerances
-   - Configure edge restrictions properly
-
-## Common Workflows
-
-1. **Initial Setup**
-   - Create/import metric map
-   - Add topological nodes
-   - Connect nodes with edges
-   - Configure node/edge properties
-
-2. **Map Maintenance**
-   - Regular validation of edges
-   - Update restrictions as needed
-   - Monitor navigation statistics
-   - Adjust tolerances based on performance
-
-3. **Integration**
-   - Configure robot-specific parameters
-   - Set up appropriate recovery behaviors
-   - Integrate with other navigation components
-   - Configure visualization tools
-
-## Troubleshooting
-
-Common issues and solutions:
-
-1. **Navigation Failures**
-   - Check edge traversability
-   - Verify node positions
-   - Review restriction settings
-   - Check robot localization
-
-2. **Map Issues**
-   - Validate YAML syntax
-   - Check node coordinates
-   - Verify edge connections
-   - Review restriction configurations
-
-3. **Performance Issues**
-   - Optimize map size
-   - Adjust tolerances
-   - Review edge restrictions
-   - Check system resources
+- [README.md](https://github.com/LCAS/topological_navigation/blob/main/README.md): packages, launch arguments, parameters, topics, services, actions
+- [doc/NAVIGATION2.md](https://github.com/LCAS/topological_navigation/blob/main/topological_navigation/doc/NAVIGATION2.md): the navigation server
+- [doc/SET_ROS_PARAMS.md](https://github.com/LCAS/topological_navigation/blob/main/topological_navigation/doc/SET_ROS_PARAMS.md): setting ROS parameters while an edge action runs
+- [doc/MAP_ANALYSER.md](https://github.com/LCAS/topological_navigation/blob/main/topological_navigation/doc/MAP_ANALYSER.md): map analysis, rendering and merging
+- [doc/TOPO_STATS.md](https://github.com/LCAS/topological_navigation/blob/main/topological_navigation/doc/TOPO_STATS.md): statistics database tools
+- [doc/WEB_APP.md](https://github.com/LCAS/topological_navigation/blob/main/topological_navigation/doc/WEB_APP.md): the web app
+- [topological_nav_simulator/README.md](https://github.com/LCAS/topological_navigation/blob/main/topological_nav_simulator/README.md): the simulator
